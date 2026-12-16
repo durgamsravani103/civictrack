@@ -40,14 +40,14 @@
       {% if issues %}
         <div class="rail-list">
           {% for issue in issues %}
-            <article class="rail-card">
+            <article class="rail-card" id="issue-{{ issue.id }}">
               <div class="d-flex justify-content-between align-items-start gap-2">
                 <span class="category-label">{{ issue.category }}</span>
                 <span class="status-pill status-{{ issue.status|lower|replace(' ', '-') }}">{{ issue.status }}</span>
               </div>
               <h4>{{ issue.title }}</h4>
               <p>{{ issue.address or issue.description|truncate(90) }}</p>
-              <span class="rail-date">{{ issue.created_at }} · {{ issue.priority }} priority</span>
+              <span class="rail-date">{{ issue.created_at }} · {{ issue.priority }} priority · {{ issue.upvotes }} upvotes</span>
             </article>
           {% endfor %}
         </div>

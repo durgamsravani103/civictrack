@@ -6,12 +6,16 @@
 </section>
 <section class="container content-section">
   {% if updated %}<div class="alert alert-success">Issue status updated.</div>{% endif %}
+  {% if request.query_params.get("classification_updated") %}<div class="alert alert-success">Issue category and priority updated.</div>{% endif %}
   <div class="stats-grid">
     <div class="stat-card"><span class="stat-icon stat-total">⌖</span><span class="stat-label">Total issues</span><strong>{{ total }}</strong><span class="stat-note">All community reports</span></div>
     <div class="stat-card"><span class="stat-icon stat-progress">◷</span><span class="stat-label">Pending</span><strong>{{ pending }}</strong><span class="stat-note">Still need attention</span></div>
     <div class="stat-card"><span class="stat-icon stat-resolved">✓</span><span class="stat-label">Resolved</span><strong>{{ resolved }}</strong><span class="stat-note">Good work, community</span></div>
   </div>
-  <div class="admin-list-header"><div><h2>All reports</h2><p>Filter and update issue statuses.</p></div></div>
+  <div class="admin-list-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div><h2>All reports</h2><p>Review reports, classifications, and status.</p></div>
+    <form method="post" action="/admin/insights"><button class="btn btn-outline-primary" type="submit">AI Insights</button></form>
+  </div>
   <form method="get" action="/admin" class="filter-bar">
     <div><label class="visually-hidden" for="filter-status">Filter by status</label><select class="form-select" id="filter-status" name="status"><option value="">All statuses</option>{% for value in statuses %}<option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>{{ value }}</option>{% endfor %}</select></div>
     <div><label class="visually-hidden" for="filter-category">Filter by category</label><select class="form-select" id="filter-category" name="category"><option value="">All categories</option>{% for value in categories %}<option value="{{ value }}" {% if selected_category == value %}selected{% endif %}>{{ value }}</option>{% endfor %}</select></div>
@@ -25,13 +29,24 @@
           {% if issue.photo_path %}<img src="/uploads/{{ issue.photo_path }}" alt="" class="admin-thumb">{% else %}<div class="admin-thumb thumb-placeholder">⌖</div>{% endif %}
           <div class="admin-issue-main">
             <div class="d-flex flex-wrap align-items-center gap-2"><span class="category-label">{{ issue.category }}</span><span class="status-pill status-{{ issue.status|lower|replace(' ', '-') }}">{{ issue.status }}</span><span class="priority-label priority-{{ issue.priority|lower }}">{{ issue.priority }} priority</span></div>
-            <h3>{{ issue.title }}</h3><p>{{ issue.description }}</p>
+            <h3>{{ issue.title }}</h3>
+            <p class="admin-description"><strong>Description:</strong> {{ issue.description_en or issue.description }}</p>
+            {% if issue.ai_reason.startswith("AI unavailable") %}<div class="ai-reason">English translation unavailable; original text is shown.</div>{% endif %}
+            {% if issue.description_en and issue.description_en != issue.description %}<details class="admin-original"><summary>Original description</summary><p>{{ issue.description }}</p></details>{% endif %}
+            {% if issue.ai_reason %}<div class="ai-reason">AI: {{ issue.ai_reason }}</div>{% endif %}
             <div class="admin-meta">Reported by {{ issue.user.name }} · {{ issue.created_at.strftime("%b %d, %Y") }}{% if issue.address %} · {{ issue.address }}{% endif %}</div>
           </div>
           <form method="post" action="/admin/issues/{{ issue.id }}/status" class="status-update">
             <label class="visually-hidden" for="status-{{ issue.id }}">Update status for {{ issue.title }}</label>
             <select class="form-select form-select-sm" id="status-{{ issue.id }}" name="status">{% for value in statuses %}<option value="{{ value }}" {% if issue.status == value %}selected{% endif %}>{{ value }}</option>{% endfor %}</select>
             <button type="submit" class="btn btn-sm btn-outline-primary">Update</button>
+          </form>
+          <form method="post" action="/admin/issues/{{ issue.id }}/classification" class="classification-update">
+            <label class="visually-hidden" for="category-{{ issue.id }}">Category for {{ issue.title }}</label>
+            <select class="form-select form-select-sm" id="category-{{ issue.id }}" name="category">{% for value in categories %}<option value="{{ value }}" {% if issue.category == value %}selected{% endif %}>{{ value }}</option>{% endfor %}</select>
+            <label class="visually-hidden" for="priority-{{ issue.id }}">Priority for {{ issue.title }}</label>
+            <select class="form-select form-select-sm" id="priority-{{ issue.id }}" name="priority">{% for value in priorities %}<option value="{{ value }}" {% if issue.priority == value %}selected{% endif %}>{{ value }}</option>{% endfor %}</select>
+            <button type="submit" class="btn btn-sm btn-outline-secondary">Save AI override</button>
           </form>
         </article>
       {% endfor %}

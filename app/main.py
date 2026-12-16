@@ -8,7 +8,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from .auth import hash_password
-from .database import Base, SessionLocal, engine
+from .database import Base, SessionLocal, engine, migrate_database
 from .models import User
 from .routes.auth_routes import router as auth_router
 from .routes.issue_routes import router as issue_router
@@ -24,6 +24,7 @@ logger = logging.getLogger("civictrack")
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     Base.metadata.create_all(bind=engine)
+    migrate_database()
     db = SessionLocal()
     try:
         admin_email = os.getenv("ADMIN_EMAIL", "admin@civictrack.com").strip().lower()

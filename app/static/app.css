@@ -124,6 +124,9 @@ textarea.form-control { min-height: 112px; }
 .admin-thumb { flex: 0 0 70px; width: 70px; height: 70px; border-radius: 9px; object-fit: cover; }.thumb-placeholder { display: grid; place-items: center; background: #edf4ed; color: #83a38e; font-size: 20px; }
 .admin-issue-main { flex: 1; min-width: 0; }.admin-issue-main h3 { margin: 7px 0 3px; font-size: 15px; font-weight: 800; }.admin-issue-main p { overflow: hidden; margin: 0 0 5px; color: #74817b; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }.admin-meta { color: #8c9690; font-size: 10px; }
 .status-update { display: flex; flex: 0 0 180px; align-items: center; gap: 6px; }.status-update .form-select { min-height: 34px; font-size: 11px; }.status-update .btn { white-space: nowrap; }
+.classification-update { display: flex; flex: 1 1 100%; align-items: center; gap: 6px; }.classification-update .form-select { min-height: 34px; font-size: 11px; }
+.admin-issue-main .admin-description { overflow: visible; white-space: normal; }.admin-original { margin-bottom: 5px; color: #74817b; font-size: 11px; }.admin-original p { margin-top: 5px; white-space: normal; }
+.ai-reason { display: block; margin-bottom: 5px; color: #74817b; font-size: 11px; }.ai-insights { white-space: pre-line; line-height: 1.7; }
 .error-page { max-width: 600px; margin: 70px auto; }
 
 @media (max-width: 767.98px) {

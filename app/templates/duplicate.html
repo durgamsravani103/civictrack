@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Similar issue found{% endblock %}
+{% block content %}
+<section class="page-header">
+  <div class="container"><div class="eyebrow">COMMUNITY REPORT</div><h1>Similar issue already reported</h1><p>There is an unresolved report in the same category within 100 meters.</p></div>
+</section>
+<section class="container content-section">
+  <div class="form-card">
+    <h2>{{ duplicate.title }}</h2>
+    <p>{{ duplicate.description_en or duplicate.description }}</p>
+    <p class="form-text">{{ duplicate.category }} · {{ duplicate.priority }} priority · {{ duplicate.upvotes }} upvotes</p>
+    <div class="d-flex flex-wrap gap-2 mt-3">
+      <a class="btn btn-light" href="/#issue-{{ duplicate.id }}">View similar issue</a>
+      <form method="post" action="/issues/{{ duplicate.id }}/upvote">
+        <input type="hidden" name="staged_photo" value="{{ staged_photo }}">
+        <button class="btn btn-outline-primary" type="submit">Upvote this issue</button>
+      </form>
+      <form method="post" action="/report">
+        <input type="hidden" name="title" value="{{ title }}">
+        <input type="hidden" name="description" value="{{ description }}">
+        <input type="hidden" name="category" value="{{ selected_category }}">
+        <input type="hidden" name="latitude" value="{{ latitude }}">
+        <input type="hidden" name="longitude" value="{{ longitude }}">
+        <input type="hidden" name="address" value="{{ address }}">
+        <input type="hidden" name="staged_photo" value="{{ staged_photo }}">
+        <input type="hidden" name="force_submit" value="true">
+        <button class="btn btn-primary" type="submit">Submit anyway</button>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}

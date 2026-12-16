@@ -5,3 +5,9 @@ __pycache__/
 app/uploads/*
 !app/uploads/.gitkeep
 venv/
+.pytest_cache/
+app/staged_uploads/
+venv/
+.venv/
+tests/__pycache__/
+.pytest_cache/

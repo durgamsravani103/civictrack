@@ -9,6 +9,7 @@
 </section>
 <section class="container content-section">
   {% if created %}<div class="alert alert-success">Your report is in. Thanks for helping make your community better.</div>{% endif %}
+  {% if upvoted %}<div class="alert alert-success">Thanks for supporting a similar issue.</div>{% endif %}
   {% if issues %}
     <div class="issue-grid">
       {% for issue in issues %}
@@ -18,7 +19,7 @@
             <div class="d-flex justify-content-between align-items-center gap-2"><span class="category-label">{{ issue.category }}</span><span class="status-pill status-{{ issue.status|lower|replace(' ', '-') }}">{{ issue.status }}</span></div>
             <h2>{{ issue.title }}</h2><p>{{ issue.description }}</p>
             {% if issue.address %}<div class="issue-location">⌖ {{ issue.address }}</div>{% elif issue.latitude is not none %}<div class="issue-location">⌖ {{ "%.5f"|format(issue.latitude) }}, {{ "%.5f"|format(issue.longitude) }}</div>{% endif %}
-            <div class="issue-meta"><span>{{ issue.created_at.strftime("%b %d, %Y") }}</span><span class="priority-label priority-{{ issue.priority|lower }}">{{ issue.priority }} priority</span></div>
+            <div class="issue-meta"><span>{{ issue.created_at.strftime("%b %d, %Y") }} · {{ issue.upvotes }} upvotes</span><span class="priority-label priority-{{ issue.priority|lower }}">{{ issue.priority }} priority</span></div>
           </div>
         </article>
       {% endfor %}

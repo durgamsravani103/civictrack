@@ -2,7 +2,7 @@ import os
 from pathlib import Path
 
 from dotenv import load_dotenv
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import declarative_base, sessionmaker
 
 
@@ -23,3 +23,33 @@ def get_db():
         yield db
     finally:
         db.close()
+
+
+def migrate_database():
+    if "issues" not in inspect(engine).get_table_names():
+        return
+
+    columns = {column["name"] for column in inspect(engine).get_columns("issues")}
+    with engine.begin() as connection:
+        if "description_en" not in columns:
+            connection.execute(
+                text("ALTER TABLE issues ADD COLUMN description_en TEXT NOT NULL DEFAULT ''")
+            )
+        if "ai_reason" not in columns:
+            connection.execute(
+                text("ALTER TABLE issues ADD COLUMN ai_reason TEXT NOT NULL DEFAULT ''")
+            )
+        if "upvotes" not in columns:
+            connection.execute(
+                text("ALTER TABLE issues ADD COLUMN upvotes INTEGER NOT NULL DEFAULT 0")
+            )
+
+        connection.execute(
+            text("UPDATE issues SET description_en = description WHERE description_en = ''")
+        )
+        connection.execute(text("UPDATE issues SET category = 'Road' WHERE category = 'Roads'"))
+        connection.execute(
+            text("UPDATE issues SET category = 'Electricity' WHERE category = 'Lighting'")
+        )
+        connection.execute(text("UPDATE issues SET category = 'Other' WHERE category = 'Parks'"))
+        connection.execute(text("UPDATE issues SET priority = 'High' WHERE priority = 'Urgent'"))

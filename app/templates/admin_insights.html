@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}AI Insights{% endblock %}
+{% block content %}
+<section class="page-header">
+  <div class="container"><div class="eyebrow">CIVIC OPERATIONS</div><h1>AI Insights</h1><p>Summary based on {{ issue_count }} recent reports.</p></div>
+</section>
+<section class="container content-section">
+  {% if summary %}
+    <div class="form-card ai-insights">{{ summary }}</div>
+  {% else %}
+    <div class="alert alert-warning">AI Insights are temporarily unavailable. Check the Gemini configuration and try again.</div>
+  {% endif %}
+  <a class="btn btn-light mt-3" href="/admin">Back to dashboard</a>
+</section>
+{% endblock %}

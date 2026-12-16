@@ -4,8 +4,8 @@ from typing import Optional
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 
 
-CATEGORIES = ("Roads", "Lighting", "Waste", "Water", "Parks", "Other")
-PRIORITIES = ("Low", "Normal", "High", "Urgent")
+CATEGORIES = ("Road", "Water", "Waste", "Electricity", "Other")
+PRIORITIES = ("High", "Normal", "Low")
 STATUSES = ("Reported", "In Progress", "Resolved")
 
 
@@ -29,25 +29,9 @@ class IssueCreate(BaseModel):
 
     title: str = Field(min_length=5, max_length=120)
     description: str = Field(min_length=10, max_length=3000)
-    category: str
-    priority: str
     latitude: Optional[float] = None
     longitude: Optional[float] = None
     address: Optional[str] = Field(default=None, max_length=255)
-
-    @field_validator("category")
-    @classmethod
-    def valid_category(cls, value: str) -> str:
-        if value not in CATEGORIES:
-            raise ValueError("Choose a valid issue category.")
-        return value
-
-    @field_validator("priority")
-    @classmethod
-    def valid_priority(cls, value: str) -> str:
-        if value not in PRIORITIES:
-            raise ValueError("Choose a valid priority.")
-        return value
 
     @model_validator(mode="after")
     def valid_coordinates(self):
