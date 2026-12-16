@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Log in{% endblock %}
+{% block content %}
+<section class="auth-wrap">
+  <div class="auth-card">
+    <div class="eyebrow">WELCOME BACK</div>
+    <h1>Good to see you.</h1>
+    <p class="auth-intro">Sign in to follow the issues you care about.</p>
+    {% if error %}<div class="alert alert-danger py-2">{{ error if error != "admin" else "Administrator access is required." }}</div>{% endif %}
+    <form method="post" action="/login" class="form-stack">
+      <div><label class="form-label" for="email">Email address</label><input class="form-control" id="email" name="email" type="email" value="{{ email|default('') }}" autocomplete="email" required></div>
+      <div><label class="form-label" for="password">Password</label><input class="form-control" id="password" name="password" type="password" autocomplete="current-password" required></div>
+      <button class="btn btn-primary btn-lg w-100" type="submit">Log in <span aria-hidden="true">→</span></button>
+    </form>
+    <p class="auth-switch">New to CivicTrack? <a href="/signup">Create an account</a></p>
+    <div class="admin-hint">Admin demo: <strong>admin@civictrack.com</strong> · <strong>admin123</strong></div>
+  </div>
+</section>
+{% endblock %}

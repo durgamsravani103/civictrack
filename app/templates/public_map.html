@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Community map{% endblock %}
+{% block content %}
+<section class="hero-strip">
+  <div class="container hero-content">
+    <div>
+      <div class="eyebrow"><span class="live-dot"></span> YOUR NEIGHBORHOOD, IN FOCUS</div>
+      <h1>Small reports.<br><span>Real change.</span></h1>
+      <p class="hero-copy">See what needs attention nearby and follow every fix from report to resolution.</p>
+      {% if user and user.role != "admin" %}
+        <a class="btn btn-primary btn-lg" href="/report">Report a local issue <span aria-hidden="true">↗</span></a>
+      {% elif not user %}
+        <a class="btn btn-primary btn-lg" href="/signup">Make your first report <span aria-hidden="true">↗</span></a>
+      {% endif %}
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <div class="art-sun"></div><div class="art-hill hill-back"></div><div class="art-hill hill-front"></div>
+      <div class="art-home"><span class="home-roof"></span><span class="home-body"></span><span class="home-door"></span></div>
+      <div class="art-pin pin-one"><i></i></div><div class="art-pin pin-two"><i></i></div>
+      <div class="art-sparkle sparkle-one">✳</div><div class="art-sparkle sparkle-two">✦</div>
+    </div>
+  </div>
+</section>
+{% if request.query_params.get("error") == "admin" %}
+  <div class="container mt-3"><div class="alert alert-warning">That page is only available to administrators.</div></div>
+{% endif %}
+<section class="container map-section">
+  <div class="section-heading">
+    <div><div class="eyebrow">COMMUNITY PULSE</div><h2>Issues around you</h2></div>
+    <div class="map-legend">
+      <span><i class="legend-dot reported"></i> Reported</span>
+      <span><i class="legend-dot progress"></i> In progress</span>
+      <span><i class="legend-dot resolved"></i> Resolved</span>
+    </div>
+  </div>
+  <div class="map-layout">
+    <div id="public-map" class="map-canvas" aria-label="Map showing reported civic issues"></div>
+    <aside class="issue-rail">
+      <div class="rail-heading"><div><h3>Recent reports</h3><span>{{ issues|length }} on the map</span></div><span class="rail-icon">⌖</span></div>
+      {% if issues %}
+        <div class="rail-list">
+          {% for issue in issues %}
+            <article class="rail-card">
+              <div class="d-flex justify-content-between align-items-start gap-2">
+                <span class="category-label">{{ issue.category }}</span>
+                <span class="status-pill status-{{ issue.status|lower|replace(' ', '-') }}">{{ issue.status }}</span>
+              </div>
+              <h4>{{ issue.title }}</h4>
+              <p>{{ issue.address or issue.description|truncate(90) }}</p>
+              <span class="rail-date">{{ issue.created_at }} · {{ issue.priority }} priority</span>
+            </article>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty-state rail-empty"><span class="empty-icon">⌖</span><h4>No mapped reports yet</h4><p>Be the first to report an issue in your neighborhood.</p></div>
+      {% endif %}
+      {% if not user %}
+        <div class="rail-cta"><strong>See something that needs fixing?</strong><a href="/signup">Create an account <span aria-hidden="true">→</span></a></div>
+      {% endif %}
+    </aside>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+  const issues = {{ issues|tojson }};
+  const statusColors = {{ status_colors|tojson }};
+  const map = L.map("public-map", { scrollWheelZoom: false }).setView([20.5937, 78.9629], 5);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+  }).addTo(map);
+  const points = [];
+  issues.forEach((issue) => {
+    const point = [issue.latitude, issue.longitude];
+    points.push(point);
+    const marker = L.circleMarker(point, {
+      radius: 9, color: "#fff", weight: 3, fillColor: statusColors[issue.status] || "#ef6c43", fillOpacity: 1
+    }).addTo(map);
+    const popup = document.createElement("div");
+    const title = document.createElement("strong");
+    title.textContent = issue.title;
+    const meta = document.createElement("p");
+    meta.textContent = `${issue.category} · ${issue.status}`;
+    const location = document.createElement("small");
+    location.textContent = issue.address || issue.created_at;
+    popup.append(title, meta, location);
+    marker.bindPopup(popup);
+  });
+  if (points.length) map.fitBounds(points, { padding: [30, 30], maxZoom: 14 });
+</script>
+{% endblock %}

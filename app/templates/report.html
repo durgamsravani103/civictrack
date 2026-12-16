@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block title %}Report an issue{% endblock %}
+{% block content %}
+<section class="page-header">
+  <div class="container"><a class="back-link" href="/my-issues">← Back to my issues</a><div class="eyebrow mt-3">HELP YOUR NEIGHBORHOOD</div><h1>Report an issue</h1><p>Give your local team the details they need to make things better.</p></div>
+</section>
+<section class="container form-page">
+  <div class="form-card">
+    {% if errors %}<div class="alert alert-danger"><strong>Please check the following:</strong><ul class="mb-0 mt-1">{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul></div>{% endif %}
+    <form method="post" action="/report" enctype="multipart/form-data" class="form-stack">
+      <div><label class="form-label" for="title">Issue title</label><input class="form-control" id="title" name="title" maxlength="120" minlength="5" placeholder="e.g. Large pothole on Oak Street" value="{{ values.get('title', '') }}" required><div class="form-text">A short, specific title helps the right team find your report.</div></div>
+      <div class="row g-3">
+        <div class="col-sm-6"><label class="form-label" for="category">Category</label><select class="form-select" id="category" name="category" required><option value="">Choose a category</option>{% for category in categories %}<option value="{{ category }}" {% if values.get('category') == category %}selected{% endif %}>{{ category }}</option>{% endfor %}</select></div>
+        <div class="col-sm-6"><label class="form-label" for="priority">Priority</label><select class="form-select" id="priority" name="priority" required>{% for priority in priorities %}<option value="{{ priority }}" {% if values.get('priority', 'Normal') == priority %}selected{% endif %}>{{ priority }}</option>{% endfor %}</select></div>
+      </div>
+      <div>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+          <label class="form-label mb-0" for="description">What happened?</label>
+          <div class="d-flex gap-2">
+            <select class="form-select form-select-sm speech-language" id="speech-language" aria-label="Speech language">
+              <option value="en-US">English</option>
+              <option value="te-IN">Telugu</option>
+              <option value="hi-IN">Hindi</option>
+            </select>
+            <button class="btn btn-outline-secondary btn-sm" type="button" id="start-dictation" aria-pressed="false" aria-label="Start voice input"><span aria-hidden="true">🎙</span> Speak</button>
+          </div>
+        </div>
+        <textarea class="form-control" id="description" name="description" rows="4" minlength="10" maxlength="3000" placeholder="Describe the issue, when you noticed it, or anything else that could help." required>{{ values.get('description', '') }}</textarea>
+        <div class="form-text" id="speech-help" role="status" aria-live="polite">Choose a language and use voice input, or type your description.</div>
+      </div>
+      <div>
+        <div class="d-flex justify-content-between align-items-center gap-2 mb-2"><label class="form-label mb-0">Where is it?</label><button class="btn btn-outline-secondary btn-sm" type="button" id="locate-me"><span aria-hidden="true">◎</span> Use my current location</button></div>
+        <div class="form-label">Search for a place</div>
+        <div id="location-search" class="location-search mb-2" role="search" aria-label="Search for a place"></div>
+        <div id="report-map" class="map-canvas report-map" aria-label="Pick the issue location on the map"></div>
+        <input type="hidden" name="latitude" id="latitude" value="{{ values.get('latitude', '') }}">
+        <input type="hidden" name="longitude" id="longitude" value="{{ values.get('longitude', '') }}">
+        <input type="hidden" name="address" id="address" value="{{ values.get('address', '') }}">
+        <div class="form-text mt-2" id="location-help">Click the map to pin the issue location. A location is required.</div>
+      </div>
+      <div><label class="form-label" for="photo">Add a photo <span class="optional-label">Optional</span></label><input class="form-control" id="photo" name="photo" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"><div class="form-text">JPG, PNG, or WebP · up to 5 MB.</div></div>
+      <div class="d-flex flex-column flex-sm-row gap-2 pt-2"><button class="btn btn-primary btn-lg" type="submit">Submit report <span aria-hidden="true">→</span></button><a class="btn btn-light btn-lg" href="/my-issues">Cancel</a></div>
+    </form>
+  </div>
+</section>
+{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet-control-geocoder@3.2.0/dist/Control.Geocoder.css">
+{% endblock %}
+{% block scripts %}
+<script src="https://unpkg.com/leaflet-control-geocoder@3.2.0/dist/Control.Geocoder.js"></script>
+<script>
+  const reportMap = L.map("report-map", { scrollWheelZoom: false }).setView([20.5937, 78.9629], 5);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+  }).addTo(reportMap);
+  let issueMarker = null;
+  const latInput = document.getElementById("latitude");
+  const lonInput = document.getElementById("longitude");
+  const addressInput = document.getElementById("address");
+  const help = document.getElementById("location-help");
+  function setIssueLocation(lat, lon, address = "") {
+    latInput.value = lat.toFixed(6);
+    lonInput.value = lon.toFixed(6);
+    addressInput.value = address;
+    help.textContent = address || `Pinned at ${lat.toFixed(5)}, ${lon.toFixed(5)}.`;
+    if (issueMarker) issueMarker.setLatLng([lat, lon]);
+    else issueMarker = L.marker([lat, lon]).addTo(reportMap);
+  }
+
+  // Keep the geocoder search above the map while using its Leaflet control behavior.
+  const geocoder = L.Control.geocoder({
+    geocoder: L.Control.Geocoder.nominatim(),
+    defaultMarkGeocode: false,
+    collapsed: false,
+    placeholder: "Search a city, street, or landmark"
+  }).addTo(reportMap);
+  document.getElementById("location-search").appendChild(geocoder.getContainer());
+  geocoder.on("markgeocode", (event) => {
+    const point = event.geocode.center;
+    reportMap.setView(point, 16);
+    setIssueLocation(point.lat, point.lng, event.geocode.name);
+  });
+
+  reportMap.on("click", (event) => setIssueLocation(event.latlng.lat, event.latlng.lng));
+  if (latInput.value && lonInput.value) {
+    const savedPoint = [Number(latInput.value), Number(lonInput.value)];
+    reportMap.setView(savedPoint, 15);
+    setIssueLocation(savedPoint[0], savedPoint[1], addressInput.value);
+  }
+  document.getElementById("locate-me").addEventListener("click", () => {
+    if (!navigator.geolocation) {
+      help.textContent = "Location access is not available in this browser. Click the map to choose a location.";
+      return;
+    }
+    help.textContent = "Finding your location…";
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const { latitude, longitude } = position.coords;
+        reportMap.setView([latitude, longitude], 16);
+        setIssueLocation(latitude, longitude);
+      },
+      () => { help.textContent = "Couldn't access your location. Allow location access or click the map to choose a spot."; },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  });
+
+  const speechHelp = document.getElementById("speech-help");
+  const speechButton = document.getElementById("start-dictation");
+  const descriptionInput = document.getElementById("description");
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) {
+    speechButton.disabled = true;
+    speechHelp.textContent = "Voice input is not supported in this browser. You can type your description.";
+  } else {
+    const recognition = new SpeechRecognition();
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+    let isListening = false;
+
+    speechButton.addEventListener("click", () => {
+      if (isListening) {
+        recognition.stop();
+        return;
+      }
+      recognition.lang = document.getElementById("speech-language").value;
+      speechHelp.textContent = "Listening…";
+      try {
+        recognition.start();
+        isListening = true;
+        speechButton.textContent = "Stop";
+        speechButton.setAttribute("aria-pressed", "true");
+      } catch (error) {
+        speechHelp.textContent = "Voice input could not start. Please try again or type your description.";
+      }
+    });
+
+    recognition.onresult = (event) => {
+      descriptionInput.value = event.results[0][0].transcript;
+      speechHelp.textContent = "Description added from voice input.";
+    };
+    recognition.onerror = (event) => {
+      speechHelp.textContent = event.error === "not-allowed"
+        ? "Microphone access was denied. Allow access in your browser or type your description."
+        : "Voice input failed. Please try again or type your description.";
+    };
+    recognition.onend = () => {
+      isListening = false;
+      speechButton.textContent = "🎙 Speak";
+      speechButton.setAttribute("aria-pressed", "false");
+    };
+  }
+</script>
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Admin dashboard{% endblock %}
+{% block content %}
+<section class="page-header">
+  <div class="container"><div class="eyebrow">CIVIC OPERATIONS</div><h1>Issue dashboard</h1><p>Review community reports and keep everyone in the loop.</p></div>
+</section>
+<section class="container content-section">
+  {% if updated %}<div class="alert alert-success">Issue status updated.</div>{% endif %}
+  <div class="stats-grid">
+    <div class="stat-card"><span class="stat-icon stat-total">⌖</span><span class="stat-label">Total issues</span><strong>{{ total }}</strong><span class="stat-note">All community reports</span></div>
+    <div class="stat-card"><span class="stat-icon stat-progress">◷</span><span class="stat-label">Pending</span><strong>{{ pending }}</strong><span class="stat-note">Still need attention</span></div>
+    <div class="stat-card"><span class="stat-icon stat-resolved">✓</span><span class="stat-label">Resolved</span><strong>{{ resolved }}</strong><span class="stat-note">Good work, community</span></div>
+  </div>
+  <div class="admin-list-header"><div><h2>All reports</h2><p>Filter and update issue statuses.</p></div></div>
+  <form method="get" action="/admin" class="filter-bar">
+    <div><label class="visually-hidden" for="filter-status">Filter by status</label><select class="form-select" id="filter-status" name="status"><option value="">All statuses</option>{% for value in statuses %}<option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>{{ value }}</option>{% endfor %}</select></div>
+    <div><label class="visually-hidden" for="filter-category">Filter by category</label><select class="form-select" id="filter-category" name="category"><option value="">All categories</option>{% for value in categories %}<option value="{{ value }}" {% if selected_category == value %}selected{% endif %}>{{ value }}</option>{% endfor %}</select></div>
+    <button class="btn btn-outline-secondary" type="submit">Apply filters</button>
+    {% if selected_status or selected_category %}<a class="btn btn-light" href="/admin">Clear</a>{% endif %}
+  </form>
+  {% if issues %}
+    <div class="admin-issue-list">
+      {% for issue in issues %}
+        <article class="admin-issue">
+          {% if issue.photo_path %}<img src="/uploads/{{ issue.photo_path }}" alt="" class="admin-thumb">{% else %}<div class="admin-thumb thumb-placeholder">⌖</div>{% endif %}
+          <div class="admin-issue-main">
+            <div class="d-flex flex-wrap align-items-center gap-2"><span class="category-label">{{ issue.category }}</span><span class="status-pill status-{{ issue.status|lower|replace(' ', '-') }}">{{ issue.status }}</span><span class="priority-label priority-{{ issue.priority|lower }}">{{ issue.priority }} priority</span></div>
+            <h3>{{ issue.title }}</h3><p>{{ issue.description }}</p>
+            <div class="admin-meta">Reported by {{ issue.user.name }} · {{ issue.created_at.strftime("%b %d, %Y") }}{% if issue.address %} · {{ issue.address }}{% endif %}</div>
+          </div>
+          <form method="post" action="/admin/issues/{{ issue.id }}/status" class="status-update">
+            <label class="visually-hidden" for="status-{{ issue.id }}">Update status for {{ issue.title }}</label>
+            <select class="form-select form-select-sm" id="status-{{ issue.id }}" name="status">{% for value in statuses %}<option value="{{ value }}" {% if issue.status == value %}selected{% endif %}>{{ value }}</option>{% endfor %}</select>
+            <button type="submit" class="btn btn-sm btn-outline-primary">Update</button>
+          </form>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state page-empty"><span class="empty-icon">⌖</span><h2>No reports match those filters.</h2><p>Try changing a filter to see more issues.</p><a class="btn btn-light" href="/admin">Show all reports</a></div>
+  {% endif %}
+</section>
+{% endblock %}

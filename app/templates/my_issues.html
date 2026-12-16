@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}My issues{% endblock %}
+{% block content %}
+<section class="page-header">
+  <div class="container d-flex flex-column flex-sm-row align-items-sm-end justify-content-between gap-3">
+    <div><div class="eyebrow">YOUR COMMUNITY CONTRIBUTIONS</div><h1>My issues</h1><p>Keep track of the things you’ve brought to our attention.</p></div>
+    <a class="btn btn-primary" href="/report">+ Report an issue</a>
+  </div>
+</section>
+<section class="container content-section">
+  {% if created %}<div class="alert alert-success">Your report is in. Thanks for helping make your community better.</div>{% endif %}
+  {% if issues %}
+    <div class="issue-grid">
+      {% for issue in issues %}
+        <article class="issue-card">
+          {% if issue.photo_path %}<img class="issue-photo" src="/uploads/{{ issue.photo_path }}" alt="Photo for {{ issue.title }}">{% else %}<div class="issue-photo-placeholder"><span>⌖</span></div>{% endif %}
+          <div class="issue-card-body">
+            <div class="d-flex justify-content-between align-items-center gap-2"><span class="category-label">{{ issue.category }}</span><span class="status-pill status-{{ issue.status|lower|replace(' ', '-') }}">{{ issue.status }}</span></div>
+            <h2>{{ issue.title }}</h2><p>{{ issue.description }}</p>
+            {% if issue.address %}<div class="issue-location">⌖ {{ issue.address }}</div>{% elif issue.latitude is not none %}<div class="issue-location">⌖ {{ "%.5f"|format(issue.latitude) }}, {{ "%.5f"|format(issue.longitude) }}</div>{% endif %}
+            <div class="issue-meta"><span>{{ issue.created_at.strftime("%b %d, %Y") }}</span><span class="priority-label priority-{{ issue.priority|lower }}">{{ issue.priority }} priority</span></div>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state page-empty"><span class="empty-icon">✳</span><h2>Your first report can start a change.</h2><p>Tell your local team what needs attention around you.</p><a class="btn btn-primary" href="/report">Report a local issue</a></div>
+  {% endif %}
+</section>
+{% endblock %}
