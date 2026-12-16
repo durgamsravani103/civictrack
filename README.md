@@ -1,5 +1,5 @@
 # CivicTrack
-
+**Live demo:** https://civictrack-2cox.onrender.com
 CivicTrack is a server-rendered civic issue tracker built with FastAPI, SQLite, SQLAlchemy, Jinja2, Bootstrap 5, and Leaflet. Citizens can report local issues, attach a photo, and follow status updates. Gemini classifies reports, prioritizes them, and translates descriptions into English. The app detects nearby duplicate reports and lets citizens upvote them. Administrators can override AI classifications and request recent hotspot and trend insights.
 
 ## Requirements
