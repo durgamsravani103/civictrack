@@ -32,7 +32,7 @@ Change the seeded admin credentials before deploying the app. Existing users are
 The root `.env` file holds application settings:
 
 - `SECRET_KEY`: signing key for the JWT session cookie
-- `DATABASE_URL`: optional SQLAlchemy database URL (defaults to the local SQLite database)
+- `DATABASE_URL`: optional SQLAlchemy database URL (defaults to the local SQLite database); `postgres://` URLs are converted to `postgresql://`
 - `ACCESS_TOKEN_MINUTES`: session lifetime, default `1440`
 - `COOKIE_SECURE`: set to `true` when serving over HTTPS
 - `ADMIN_EMAIL` / `ADMIN_PASSWORD`: optional seed admin credentials

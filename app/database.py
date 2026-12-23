@@ -9,7 +9,17 @@ from sqlalchemy.orm import declarative_base, sessionmaker
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(PROJECT_ROOT / ".env")
 
-database_url = os.getenv("DATABASE_URL", f"sqlite:///{PROJECT_ROOT / 'civictrack.db'}")
+
+def get_database_url():
+    database_url = os.getenv("DATABASE_URL")
+    if not database_url:
+        return f"sqlite:///{PROJECT_ROOT / 'civictrack.db'}"
+    if database_url.startswith("postgres://"):
+        return database_url.replace("postgres://", "postgresql://", 1)
+    return database_url
+
+
+database_url = get_database_url()
 connect_args = {"check_same_thread": False} if database_url.startswith("sqlite") else {}
 
 engine = create_engine(database_url, connect_args=connect_args)
@@ -25,12 +35,12 @@ def get_db():
         db.close()
 
 
-def migrate_database():
-    if "issues" not in inspect(engine).get_table_names():
+def migrate_database(database_engine=engine):
+    if "issues" not in inspect(database_engine).get_table_names():
         return
 
-    columns = {column["name"] for column in inspect(engine).get_columns("issues")}
-    with engine.begin() as connection:
+    columns = {column["name"] for column in inspect(database_engine).get_columns("issues")}
+    with database_engine.begin() as connection:
         if "description_en" not in columns:
             connection.execute(
                 text("ALTER TABLE issues ADD COLUMN description_en TEXT NOT NULL DEFAULT ''")

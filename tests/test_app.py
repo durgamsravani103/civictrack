@@ -1,12 +1,12 @@
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app import ai
 from app.auth import COOKIE_NAME, create_access_token, hash_password
-from app.database import Base, get_db
+from app.database import Base, PROJECT_ROOT, get_database_url, get_db, migrate_database
 from app.main import app
 from app.models import Issue, User
 from app.routes import issue_routes
@@ -53,6 +53,44 @@ def add_user(session_factory, role="citizen"):
 
 def authenticate(client, user_id):
     client.cookies.set(COOKIE_NAME, create_access_token(user_id))
+
+
+def test_database_url_uses_environment_and_normalizes_postgres(monkeypatch):
+    monkeypatch.setenv("DATABASE_URL", "postgres://user:pass@host/db")
+    assert get_database_url() == "postgresql://user:pass@host/db"
+
+    monkeypatch.delenv("DATABASE_URL")
+    assert get_database_url() == f"sqlite:///{PROJECT_ROOT / 'civictrack.db'}"
+
+
+def test_migrate_database_adds_missing_columns_safely():
+    test_engine = create_engine("sqlite://")
+    with test_engine.begin() as connection:
+        connection.execute(
+            text(
+                "CREATE TABLE issues ("
+                "id INTEGER PRIMARY KEY, description TEXT NOT NULL, "
+                "category TEXT, priority TEXT)"
+            )
+        )
+        connection.execute(
+            text("INSERT INTO issues (description, category, priority) VALUES ('Leak', 'Roads', 'Urgent')")
+        )
+
+    migrate_database(test_engine)
+    migrate_database(test_engine)
+
+    columns = {column["name"] for column in inspect(test_engine).get_columns("issues")}
+    assert {"description_en", "ai_reason", "upvotes"} <= columns
+    with test_engine.connect() as connection:
+        row = connection.execute(
+            text(
+                "SELECT description_en, category, priority, upvotes "
+                "FROM issues WHERE id = 1"
+            )
+        ).one()
+    assert tuple(row) == ("Leak", "Road", "High", 0)
+    test_engine.dispose()
 
 
 def issue_form(title="Broken water pipe near the park", **extra):

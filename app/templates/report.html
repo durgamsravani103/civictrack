@@ -8,7 +8,23 @@
   <div class="form-card">
     {% if errors %}<div class="alert alert-danger"><strong>Please check the following:</strong><ul class="mb-0 mt-1">{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul></div>{% endif %}
     <form method="post" action="/report" enctype="multipart/form-data" class="form-stack">
-      <div><label class="form-label" for="title">Issue title</label><input class="form-control" id="title" name="title" maxlength="120" minlength="5" placeholder="e.g. Large pothole on Oak Street" value="{{ values.get('title', '') }}" required><div class="form-text">A short, specific title helps the right team find your report.</div></div>
+      <div>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+          <label class="form-label mb-0" for="title">Issue title</label>
+          <div class="d-flex gap-2">
+            <select class="form-select form-select-sm speech-language" id="speech-language" aria-label="Speech language">
+              <option value="en-IN">English</option>
+              <option value="te-IN">Telugu</option>
+              <option value="hi-IN">Hindi</option>
+              <option value="ta-IN">Tamil</option>
+            </select>
+            <button class="btn btn-outline-secondary btn-sm speech-button" type="button" id="start-title-dictation" data-speech-target="title" aria-pressed="false" aria-label="Start voice input for issue title"><span aria-hidden="true">🎙</span> Speak</button>
+          </div>
+        </div>
+        <input class="form-control" id="title" name="title" maxlength="120" minlength="5" placeholder="e.g. Large pothole on Oak Street" value="{{ values.get('title', '') }}" required>
+        <div class="form-text">A short, specific title helps the right team find your report.</div>
+        <div class="form-text" id="speech-help" role="status" aria-live="polite">Choose a language and use voice input, or type your text.</div>
+      </div>
       <div>
         <label class="form-label" for="category">Category <span class="optional-label">Optional</span></label>
         <select class="form-select" id="category" name="category">
@@ -20,19 +36,10 @@
       <div>
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
           <label class="form-label mb-0" for="description">What happened?</label>
-          <div class="d-flex gap-2">
-            <select class="form-select form-select-sm speech-language" id="speech-language" aria-label="Speech language">
-              <option value="en-US">English</option>
-              <option value="te-IN">Telugu</option>
-              <option value="hi-IN">Hindi</option>
-              <option value="ta-IN">Tamil</option>
-            </select>
-            <button class="btn btn-outline-secondary btn-sm" type="button" id="start-dictation" aria-pressed="false" aria-label="Start voice input"><span aria-hidden="true">🎙</span> Speak</button>
-          </div>
+          <button class="btn btn-outline-secondary btn-sm speech-button" type="button" id="start-dictation" data-speech-target="description" aria-pressed="false" aria-label="Start voice input for description"><span aria-hidden="true">🎙</span> Speak</button>
         </div>
         <textarea class="form-control" id="description" name="description" rows="4" minlength="10" maxlength="3000" placeholder="Describe the issue, when you noticed it, or anything else that could help." required>{{ values.get('description', '') }}</textarea>
         <div class="form-text">Descriptions can be in English, Telugu, Hindi, or Tamil.</div>
-        <div class="form-text" id="speech-help" role="status" aria-live="polite">Choose a language and use voice input, or type your description.</div>
       </div>
       <div>
         <div class="d-flex justify-content-between align-items-center gap-2 mb-2"><label class="form-label mb-0">Where is it?</label><button class="btn btn-outline-secondary btn-sm" type="button" id="locate-me"><span aria-hidden="true">◎</span> Use my current location</button></div>
@@ -112,49 +119,77 @@
     );
   });
 
+  // One recognition instance serves both fields.
   const speechHelp = document.getElementById("speech-help");
-  const speechButton = document.getElementById("start-dictation");
-  const descriptionInput = document.getElementById("description");
+  const speechButtons = [...document.querySelectorAll(".speech-button")];
+  const speechLanguage = document.getElementById("speech-language");
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SpeechRecognition) {
-    speechButton.disabled = true;
-    speechHelp.textContent = "Voice input is not supported in this browser. You can type your description.";
+    speechButtons.forEach((button) => { button.disabled = true; });
+    speechHelp.textContent = "Voice input is not supported in this browser. You can type your text.";
   } else {
     const recognition = new SpeechRecognition();
     recognition.interimResults = false;
     recognition.maxAlternatives = 1;
     let isListening = false;
+    let activeButton = null;
+    let pendingButton = null;
 
-    speechButton.addEventListener("click", () => {
-      if (isListening) {
-        recognition.stop();
-        return;
-      }
-      recognition.lang = document.getElementById("speech-language").value;
+    function resetSpeechButton(button) {
+      button.innerHTML = '<span aria-hidden="true">🎙</span> Speak';
+      button.setAttribute("aria-pressed", "false");
+      button.setAttribute("aria-label", button.dataset.speechTarget === "title"
+        ? "Start voice input for issue title"
+        : "Start voice input for description");
+    }
+
+    function startListening(button) {
+      recognition.lang = speechLanguage.value;
+      activeButton = button;
       speechHelp.textContent = "Listening…";
       try {
         recognition.start();
         isListening = true;
-        speechButton.textContent = "Stop";
-        speechButton.setAttribute("aria-pressed", "true");
+        button.innerHTML = '<span aria-hidden="true">🎙</span> Listening… Stop';
+        button.setAttribute("aria-pressed", "true");
+        button.setAttribute("aria-label", "Stop voice input");
       } catch (error) {
-        speechHelp.textContent = "Voice input could not start. Please try again or type your description.";
+        activeButton = null;
+        resetSpeechButton(button);
+        speechHelp.textContent = "Voice input could not start. Please try again or type your text.";
       }
+    }
+
+    speechButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        if (isListening) {
+          if (button !== activeButton) pendingButton = button;
+          recognition.stop();
+          return;
+        }
+        startListening(button);
+      });
     });
 
     recognition.onresult = (event) => {
-      descriptionInput.value = event.results[0][0].transcript;
-      speechHelp.textContent = "Description added from voice input.";
+      const target = document.getElementById(activeButton.dataset.speechTarget);
+      target.value = event.results[0][0].transcript;
+      speechHelp.textContent = `${target.id === "title" ? "Issue title" : "Description"} added from voice input.`;
     };
     recognition.onerror = (event) => {
       speechHelp.textContent = event.error === "not-allowed"
-        ? "Microphone access was denied. Allow access in your browser or type your description."
-        : "Voice input failed. Please try again or type your description.";
+        ? "Microphone access was denied. Allow access in your browser or type your text."
+        : "Voice input failed. Please try again or type your text.";
     };
     recognition.onend = () => {
       isListening = false;
-      speechButton.textContent = "🎙 Speak";
-      speechButton.setAttribute("aria-pressed", "false");
+      if (activeButton) resetSpeechButton(activeButton);
+      activeButton = null;
+      if (pendingButton) {
+        const nextButton = pendingButton;
+        pendingButton = null;
+        startListening(nextButton);
+      }
     };
   }
 </script>
